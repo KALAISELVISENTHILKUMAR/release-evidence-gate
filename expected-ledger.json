@@ -1,0 +1,45 @@
+{
+  "entries": [
+    {
+      "data": [
+        {
+          "bytes": 39,
+          "path": "sample-artifact.txt",
+          "sha256": "fe3bb2a41d6ffc8738e6fd93dba9d3c307ba7f686b9a8ee6b81cc9435be68fb3"
+        }
+      ],
+      "digest": "226e29a47659ecdd1df9ea00f34d8c65a6c8d7797b40051d7549e6ac6c268d2c",
+      "index": 0,
+      "previous": "0000000000000000000000000000000000000000000000000000000000000000",
+      "stage": "artifact_inventory"
+    },
+    {
+      "data": {
+        "checks": {
+          "sbom-reviewed": "pass",
+          "unit-tests": "pass"
+        },
+        "required": [
+          "sbom-reviewed",
+          "unit-tests"
+        ]
+      },
+      "digest": "02cb78d4b43ae11dfbf278880456491c632d64a4ad56d02f862da740335946aa",
+      "index": 1,
+      "previous": "226e29a47659ecdd1df9ea00f34d8c65a6c8d7797b40051d7549e6ac6c268d2c",
+      "stage": "quality_gate"
+    },
+    {
+      "data": {
+        "status": "approve",
+        "unsatisfied_checks": []
+      },
+      "digest": "fb6365c9510e1f9cf80c266a9a9a32d2f161232c60513e876569e74ba123be3c",
+      "index": 2,
+      "previous": "02cb78d4b43ae11dfbf278880456491c632d64a4ad56d02f862da740335946aa",
+      "stage": "release_decision"
+    }
+  ],
+  "head": "fb6365c9510e1f9cf80c266a9a9a32d2f161232c60513e876569e74ba123be3c",
+  "schema": 1
+}

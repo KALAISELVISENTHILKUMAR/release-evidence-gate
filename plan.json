@@ -1,0 +1,5 @@
+{
+  "artifacts": ["sample-artifact.txt"],
+  "required_checks": ["unit-tests", "sbom-reviewed"],
+  "checks": {"unit-tests": "pass", "sbom-reviewed": "pass"}
+}
