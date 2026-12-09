@@ -20,7 +20,7 @@ def hash_json(value):
     return hashlib.sha256(canonical(value)).hexdigest()
 
 
-def read_json(file):
+def read_json(file, *, max_bytes=None):
     def unique(pairs):
         out = {}
         for key, value in pairs:
@@ -28,11 +28,19 @@ def read_json(file):
                 raise ValueError(f"duplicate key: {key}")
             out[key] = value
         return out
-    return json.loads(Path(file).read_text(encoding="utf-8"), object_pairs_hook=unique,
+    if max_bytes is None:
+        raw = Path(file).read_text(encoding="utf-8")
+    else:
+        with Path(file).open("rb") as source:
+            data = source.read(max_bytes + 1)
+        if len(data) > max_bytes:
+            raise ValueError("JSON exceeds size limit")
+        raw = data.decode("utf-8")
+    return json.loads(raw, object_pairs_hook=unique,
                       parse_constant=lambda x: (_ for _ in ()).throw(ValueError(f"invalid {x}")))
 
 
-def artifact(root, name):
+def artifact(root, name, *, max_bytes=None):
     if not isinstance(name, str) or any(c in name for c in "\\\x00:"):
         raise ValueError("invalid artifact name")
     p = PurePosixPath(name)
@@ -49,16 +57,20 @@ def artifact(root, name):
     size = 0
     with node.open("rb") as stream:
         for block in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(block)
             size += len(block)
+            if max_bytes is not None and size > max_bytes:
+                raise ValueError("artifact exceeds size limit")
+            digest.update(block)
     return {"path": name, "sha256": digest.hexdigest(), "bytes": size}
 
 
-def inventory(root, names):
+def inventory(root, names, *, max_files=None, max_bytes=None):
     if (not isinstance(names, list) or not names or
             any(not isinstance(n, str) for n in names) or len(names) != len(set(names))):
         raise ValueError("use unique artifact paths")
-    return [artifact(root, name) for name in sorted(names)]
+    if max_files is not None and len(names) > max_files:
+        raise ValueError("artifact count exceeds limit")
+    return [artifact(root, name, max_bytes=max_bytes) for name in sorted(names)]
 
 
 def gate(data, required):
@@ -87,7 +99,7 @@ def build(root, plan):
     return {"schema": 1, "head": prior, "entries": entries}
 
 
-def verify(root, ledger, pin):
+def verify(root, ledger, pin, *, inventory_reader=inventory):
     if not isinstance(pin, str) or not HEX.fullmatch(pin):
         raise ValueError("expected a trusted lowercase SHA-256 head")
     if not isinstance(ledger, dict) or set(ledger) != {"schema", "head", "entries"}:
@@ -112,7 +124,7 @@ def verify(root, ledger, pin):
     files, quality, result = (e["data"] for e in entries)
     if not isinstance(files, list) or not all(isinstance(row, dict) for row in files):
         raise ValueError("invalid artifact inventory")
-    if files != inventory(root, [row.get("path") for row in files]):
+    if files != inventory_reader(root, [row.get("path") for row in files]):
         raise ValueError("artifact inventory differs from the evidence")
     if not isinstance(quality, dict) or set(quality) != {"checks", "required"}:
         raise ValueError("invalid gate evidence")
