@@ -1,0 +1,30 @@
+name: Release evidence checks
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out exact source revision
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - name: Run regression tests
+        run: python3 -B -m unittest discover -v
+      - name: Check decisions and show readable results
+        shell: bash
+        run: |
+          expect() { want="$1"; shift; actual=0; "$@" || actual=$?; if [ "$actual" -ne "$want" ]; then printf 'Expected exit %s, got %s\n' "$want" "$actual" >&2; return 1; fi; }
+          python3 -B main.py build plan.json > "$RUNNER_TEMP/generated-ledger.json"
+          python3 -B main.py verify "$RUNNER_TEMP/generated-ledger.json" --trusted-head trusted-head.txt >/dev/null
+          mkdir "$RUNNER_TEMP/evidence-check"
+          cp sample-artifact.txt "$RUNNER_TEMP/evidence-check/"
+          printf 'changed\n' > "$RUNNER_TEMP/evidence-check/sample-artifact.txt"
+          expect 2 python3 -B main.py verify "$RUNNER_TEMP/generated-ledger.json" --trusted-head trusted-head.txt --root "$RUNNER_TEMP/evidence-check"
+          printf '# Release evidence checks\n\n| Evidence | Outcome |\n|---|---|\n| Independently pinned example | Verified |\n| Changed bytes in disposable copy | Rejected as expected |\n' >> "$GITHUB_STEP_SUMMARY"
