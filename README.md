@@ -1,5 +1,13 @@
 # Reproducible Release Evidence Gate
 
+Checks artifact bytes against a trusted release-evidence pin on GitHub Actions.
+
+## Run online
+
+Open the [verified GitHub Actions run](https://github.com/KALAISELVISENTHILKUMAR/release-evidence-gate/actions/runs/48583248822) for the decision summary and 8 passing tests. This workflow runs on pushes to `main` or when started manually. It evaluates the committed example plan and artifact. The workflow recomputes the ledger and verifies a known-good sample, then checks that a changed disposable copy is rejected. It does not attest a production artifact.
+
+This is event-driven CI, not an always-on service.
+
 A release decision needs to refer to exact bytes and exact quality evidence. This CLI creates a deterministic three-event SHA-256 chain: an artifact inventory, a named policy-check snapshot, and the resulting gate decision. A withheld or failed required check blocks the release. Verification walks the chain, checks an external head pin, hashes artifacts again, and reproduces the decision.
 
 ## Run
